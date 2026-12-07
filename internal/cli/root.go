@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	Version             = "0.22.1"
+	Version             = "0.22.3"
 	exitError           = 1
 	exitInterrupt       = 130
 	exitTerminate       = 143
