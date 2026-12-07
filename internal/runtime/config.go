@@ -7,7 +7,7 @@ import (
 	"strings"
 
 	resource "github.com/baldaworks/callee/internal/agent"
-	"github.com/normahq/runtime/v2/agentconfig"
+	"github.com/baldaworks/runtime/v2/agentconfig"
 )
 
 // Provider identifies one reusable ACP process.
@@ -91,8 +91,13 @@ func NormalizeAgent(r resource.Resource) (agentconfig.Config, error) {
 		block.Cmd = []string{command}
 	}
 
-	if provider.Type == "cursor" && len(block.Cmd) == 0 {
-		block.Cmd = []string{"agent", "acp"}
+	if len(block.Cmd) == 0 {
+		switch provider.Type {
+		case "claude":
+			block.Cmd = []string{"npx", "-y", "@agentclientprotocol/claude-agent-acp@0.115.0"}
+		case "cursor":
+			block.Cmd = []string{"agent", "acp"}
+		}
 	}
 
 	cfg := agentconfig.Config{Type: runtimeType}

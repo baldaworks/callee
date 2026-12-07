@@ -134,10 +134,20 @@ func (p *normaProcess) Close() error {
 type normaAgentSession struct {
 	runner           *runner.Runner
 	sessionID        string
+	remoteSessionID  acp.SessionId
 	role             resource.Resource
 	effectiveID      string
 	configuration    SessionConfiguration
 	permissionBinder func(acp.SessionId, resource.Resource)
+}
+
+type permissionSessionContextKey struct{}
+
+// PermissionSession returns the remote session bound to an active role turn.
+func PermissionSession(ctx context.Context) acp.SessionId {
+	id, _ := ctx.Value(permissionSessionContextKey{}).(acp.SessionId)
+
+	return id
 }
 
 // Configuration returns the current prepared ACP session selections.
@@ -148,6 +158,7 @@ func (s *normaAgentSession) Configuration() SessionConfiguration {
 func (s *normaAgentSession) Turn(ctx context.Context, prompt string) (TurnResult, error) {
 	var result TurnResult
 
+	ctx = context.WithValue(ctx, permissionSessionContextKey{}, s.remoteSessionID)
 	for event, err := range s.runner.Run(ctx, "callee", s.sessionID, genai.NewContentFromText(prompt, genai.RoleUser), agent.RunConfig{}) {
 		if err != nil {
 			return result, err
@@ -203,6 +214,7 @@ func (s *normaAgentSession) Prepare(ctx context.Context) error {
 					return fmt.Errorf("agent %q permission binding: %w", s.role.ID, err)
 				}
 
+				s.remoteSessionID = remoteSessionID
 				roleOccurrence := s.role
 				roleOccurrence.ID = s.effectiveID
 				s.permissionBinder(remoteSessionID, roleOccurrence)

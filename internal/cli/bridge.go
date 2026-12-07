@@ -4,7 +4,7 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/normahq/codex-acp-bridge/pkg/cobracmd"
+	"github.com/baldaworks/codex-acp/pkg/cobracmd"
 	"github.com/spf13/cobra"
 )
 
@@ -19,9 +19,9 @@ func bridgeCommand() *cobra.Command {
 	}
 
 	codex := cobracmd.New()
+	codex.Example = strings.ReplaceAll(codex.Example, codex.Name(), "callee bridge codex")
 	codex.Use = "codex"
 	codex.Short = "Expose Codex as an ACP agent over stdio"
-	codex.Example = strings.ReplaceAll(codex.Example, "codex-acp-bridge", "callee bridge codex")
 	cmd.AddCommand(codex)
 
 	return cmd

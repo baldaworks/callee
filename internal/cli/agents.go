@@ -21,6 +21,7 @@ import (
 	"github.com/baldaworks/callee/internal/runtime"
 	"github.com/baldaworks/callee/internal/workflow"
 	acp "github.com/coder/acp-go-sdk"
+	acpagent "github.com/normahq/go-adk-acpagent/v2"
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
 )
@@ -46,7 +47,7 @@ func (f workflowProcessFactory) Start(ctx context.Context, provider runtime.Prov
 
 	return (runtime.NormaFactory{
 		Stderr:            f.stderr,
-		PermissionHandler: permissions.Handle,
+		PermissionHandler: permissions.handleADK,
 		PermissionBinder:  permissions.Bind,
 	}).Start(ctx, provider)
 }
@@ -881,6 +882,45 @@ func (c *workflowPermissionController) Handle(ctx context.Context, request acp.R
 	answer.Msg("permission request answered")
 
 	return response, nil
+}
+
+func (c *workflowPermissionController) handleADK(ctx context.Context, request acpagent.PermissionRequest) (acpagent.PermissionDecision, error) {
+	tool := request.ToolCall
+
+	update := acp.ToolCallUpdate{
+		ToolCallId: acp.ToolCallId(tool.ID),
+		Title:      &tool.Title,
+	}
+	if tool.Kind != "" {
+		update.Kind = acp.Ptr(acp.ToolKind(tool.Kind))
+	}
+
+	for _, item := range tool.Content {
+		switch item.Kind {
+		case acpagent.PermissionContentKindText:
+			update.Content = append(update.Content, acp.ToolCallContent{Content: &acp.ToolCallContentContent{Content: acp.TextBlock(item.Text)}})
+		case acpagent.PermissionContentKindDiff:
+			update.Content = append(update.Content, acp.ToolCallContent{Diff: &acp.ToolCallContentDiff{Path: item.Path}})
+		case acpagent.PermissionContentKindTerminal:
+			update.Content = append(update.Content, acp.ToolCallContent{Terminal: &acp.ToolCallContentTerminal{TerminalId: item.TerminalID}})
+		}
+	}
+
+	options := make([]acp.PermissionOption, 0, len(request.Options))
+	for _, option := range request.Options {
+		options = append(options, acp.PermissionOption{OptionId: acp.PermissionOptionId(option.ID), Name: option.Name, Kind: acp.PermissionOptionKind(option.Kind)})
+	}
+
+	response, err := c.Handle(ctx, acp.RequestPermissionRequest{SessionId: runtime.PermissionSession(ctx), ToolCall: update, Options: options})
+	if err != nil {
+		return acpagent.PermissionDecision{}, err
+	}
+
+	if selected := response.Outcome.Selected; selected != nil {
+		return acpagent.PermissionDecision{OptionID: string(selected.OptionId)}, nil
+	}
+
+	return acpagent.PermissionDecision{Canceled: true}, nil
 }
 
 func (c *workflowPermissionController) respond(

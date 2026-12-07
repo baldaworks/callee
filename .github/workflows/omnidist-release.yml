@@ -11,8 +11,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: "go.mod"
       - run: go test ./...
@@ -26,13 +26,13 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-go@v6
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: "go.mod"
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7.2.0
       - name: Install omnidist
-        run: npm install -g '@omnidist/omnidist@0.1.31'
+        run: npm install -g '@omnidist/omnidist@0.2.1'
       - name: Build artifacts
         run: omnidist --profile 'default' build
       - name: Stage artifacts
@@ -42,7 +42,7 @@ jobs:
           for license in .omnidist/default/npm/@baldaworks/*/LICENSE; do
             printf '\n\nThird-party component: vecgo v0.0.15\n\n' >> "$license"
             cat third_party/vecgo/LICENSE >> "$license"
-            printf '\n\nThird-party component: codex-acp-bridge v1.7.7\n\n' >> "$license"
+            printf '\n\nThird-party component: codex-acp v1.11.0\n\n' >> "$license"
             cat third_party/codex-acp-bridge/LICENSE >> "$license"
           done
       - name: Verify artifacts
@@ -50,7 +50,7 @@ jobs:
       - name: Pack staged artifacts
         run: tar -czf omnidist-staged.tgz .omnidist/default
       - name: Upload staged artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: omnidist-staged
           path: omnidist-staged.tgz
@@ -63,12 +63,12 @@ jobs:
     env:
       NPM_PUBLISH_TOKEN: ${{ secrets.NPM_PUBLISH_TOKEN }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
       - name: Install omnidist
-        run: npm install -g '@omnidist/omnidist@0.1.31'
+        run: npm install -g '@omnidist/omnidist@0.2.1'
       - name: Download staged artifacts
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@v8.0.2
         with:
           name: omnidist-staged
       - name: Restore staged artifacts

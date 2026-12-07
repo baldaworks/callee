@@ -13,7 +13,7 @@ import (
 	"github.com/baldaworks/callee/internal/agent"
 	"github.com/baldaworks/callee/internal/logging"
 	"github.com/baldaworks/callee/internal/runtime"
-	"github.com/normahq/codex-acp-bridge/pkg/cobracmd"
+	"github.com/baldaworks/codex-acp/pkg/cobracmd"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 )
@@ -125,7 +125,7 @@ func TestRootCommandEmbedsCodexBridge(t *testing.T) {
 		t.Errorf("command long description differs from upstream: got %q, want %q", codex.Long, upstream.Long)
 	}
 
-	wantExample := strings.ReplaceAll(upstream.Example, "codex-acp-bridge", "callee bridge codex")
+	wantExample := strings.ReplaceAll(upstream.Example, upstream.Name(), "callee bridge codex")
 	if codex.Example != wantExample {
 		t.Errorf("command examples = %q, want %q", codex.Example, wantExample)
 	}

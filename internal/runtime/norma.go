@@ -8,11 +8,11 @@ import (
 	"os/exec"
 
 	resource "github.com/baldaworks/callee/internal/agent"
+	"github.com/baldaworks/runtime/v2/agentconfig"
+	"github.com/baldaworks/runtime/v2/agentfactory"
+	"github.com/baldaworks/runtime/v2/mcpregistry"
 	acp "github.com/coder/acp-go-sdk"
 	acpagent "github.com/normahq/go-adk-acpagent/v2"
-	"github.com/normahq/runtime/v2/agentconfig"
-	"github.com/normahq/runtime/v2/agentfactory"
-	"github.com/normahq/runtime/v2/mcpregistry"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/adk/v2/agent"
 )

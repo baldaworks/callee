@@ -402,7 +402,7 @@ func TestCodexSkillMetadataUsesPublicNames(t *testing.T) {
 func TestPublicMetadataUsesAgentPositioning(t *testing.T) {
 	for path, want := range map[string]string{
 		filepath.Join("..", "..", "README.md"):                             "## Put repeatable agent work in the repository",
-		"plugin.json":                                                       "Run Markdown-defined agents and deterministic workflows.",
+		"plugin.json":                                                      "Run Markdown-defined agents and deterministic workflows.",
 		filepath.Join(".claude-plugin", "plugin.json"):                     "Run Markdown-defined agents and deterministic workflows.",
 		filepath.Join(".codex-plugin", "plugin.json"):                      "Markdown agents and deterministic workflows.",
 		filepath.Join(".cursor-plugin", "plugin.json"):                     "Run Markdown-defined agents and deterministic workflows.",
@@ -927,7 +927,7 @@ func TestThirdPartyLicensesAreIncludedInNPMArtifacts(t *testing.T) {
 	for path, wants := range map[string][]string{
 		filepath.Join(root, "THIRD_PARTY_NOTICES.md"): {
 			"vecgo", "v0.0.15", "third_party/vecgo/LICENSE",
-			"codex-acp-bridge", "v1.7.7", "third_party/codex-acp-bridge/LICENSE",
+			"codex-acp", "v1.11.0", "third_party/codex-acp-bridge/LICENSE",
 		},
 		filepath.Join(root, "third_party", "vecgo", "LICENSE"): {
 			"Apache License", "Version 2.0", "Copyright 2025 Frank Hübner",
@@ -939,7 +939,7 @@ func TestThirdPartyLicensesAreIncludedInNPMArtifacts(t *testing.T) {
 			"Include third-party licenses in npm artifacts",
 			"Third-party component: vecgo v0.0.15",
 			"cat third_party/vecgo/LICENSE",
-			"Third-party component: codex-acp-bridge v1.7.7",
+			"Third-party component: codex-acp v1.11.0",
 			"cat third_party/codex-acp-bridge/LICENSE",
 		},
 	} {

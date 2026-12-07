@@ -9,7 +9,7 @@ does not install a provider executable or authenticate it.
 | `type` | Default resolved command | Runtime prerequisite |
 | --- | --- | --- |
 | `codex` | Current Callee executable followed by `bridge codex` | Installed and authenticated Codex CLI. |
-| `claude` | `npx -y @zed-industries/claude-code-acp@latest` | Node.js with `npx`, registry access for an uncached adapter, and adapter-accepted credentials. |
+| `claude` | `npx -y @agentclientprotocol/claude-agent-acp@0.115.0` | Node.js with `npx`, registry access for an uncached adapter, and adapter-accepted credentials. |
 | `opencode` | `opencode acp` | Installed and authenticated OpenCode CLI. |
 | `copilot` | `copilot --acp --stdio` | Installed and authenticated Copilot CLI. |
 | `grok` | `grok agent stdio` | Installed Grok CLI authenticated by `grok login` or `XAI_API_KEY`. |
@@ -66,7 +66,7 @@ list; neither is passed through a shell.
 
 ## Command resolution and reuse
 
-Norma Runtime supplies the built-in command defaults for `claude`, `opencode`, `copilot`, and `grok`. Callee sets the Cursor default explicitly and replaces the Codex default with its own current executable plus `bridge codex`. A `cmd` override replaces the default executable while `extraArgs` remain ordered appended arguments.
+Norma Runtime supplies the built-in command defaults for `opencode`, `copilot`, and `grok`. Callee sets the Claude and Cursor defaults and uses its own executable with `bridge codex` for Codex. A `cmd` override replaces the default executable while `extraArgs` remain ordered appended arguments.
 
 Within one root run, Roles and DynamicRoles with the same effective public
 provider type and fully resolved command reuse one provider process. Model,
@@ -96,7 +96,7 @@ provider:
   cmd: npx
   extraArgs:
     - -y
-    - '@normahq/codex-acp-bridge@1.7.7'
+    - '@normahq/codex-acp-bridge@1.11.0'
 ```
 
 Pin external packages in durable resources when reproducibility matters.
