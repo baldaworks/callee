@@ -937,9 +937,11 @@ func TestThirdPartyLicensesAreIncludedInNPMArtifacts(t *testing.T) {
 		},
 		filepath.Join(root, ".github", "workflows", "omnidist-release.yml"): {
 			"Include third-party licenses in npm artifacts",
-			"Third-party component: vecgo v0.0.15",
+			"go list -m -f '{{.Version}}' github.com/hupe1980/vecgo",
+			"Third-party component: vecgo %s",
 			"cat third_party/vecgo/LICENSE",
-			"Third-party component: codex-acp v1.11.0",
+			"go list -m -f '{{.Version}}' github.com/baldaworks/codex-acp",
+			"Third-party component: codex-acp %s",
 			"cat third_party/codex-acp-bridge/LICENSE",
 		},
 	} {

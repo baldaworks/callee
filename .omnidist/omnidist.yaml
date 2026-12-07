@@ -24,5 +24,7 @@ profiles:
             npm:
                 package: '@baldaworks/callee'
                 registry: https://registry.npmjs.org
+                repository-url: git+https://github.com/baldaworks/callee.git
+                publish-auth: trusted
                 access: public
                 include-readme: true

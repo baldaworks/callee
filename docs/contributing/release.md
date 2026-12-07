@@ -11,7 +11,21 @@ A `vX.Y.Z` tag triggers two independent workflows:
 | [`release.yml`](../../.github/workflows/release.yml) | Re-runs checks and creates a GitHub release with generated notes. |
 | [`omnidist-release.yml`](../../.github/workflows/omnidist-release.yml) | Re-runs checks, builds and verifies npm artifacts, and publishes them to npm. |
 
-The omnidist profile builds CGO-disabled executables for macOS AMD64/ARM64, Linux AMD64/ARM64, and Windows AMD64. It stages the public `@baldaworks/callee` launcher and platform packages, adds the checked-in third-party license texts, verifies the staged npm distribution, and publishes with `NPM_PUBLISH_TOKEN`.
+The omnidist profile builds CGO-disabled executables for macOS AMD64/ARM64, Linux AMD64/ARM64, and Windows AMD64. It stages the public `@baldaworks/callee` launcher and platform packages, adds the checked-in third-party license texts, verifies the staged npm distribution, and publishes through npm Trusted Publishing.
+
+## Register npm trusted publishers
+
+Register `baldaworks/callee` and the workflow filename `omnidist-release.yml`
+with publish permission for the launcher and all five platform packages.
+Omnidist prints the commands for the configured package set:
+
+```bash
+npx --yes --package=@omnidist/omnidist@0.2.1 -- omnidist --profile default npm trust
+```
+
+Run the commands as an npm user with write access and complete npm's 2FA
+challenge. Verify each registration with `npm trust list <package>`.
+The publish job receives its npm credential through GitHub Actions OIDC.
 
 ## Prepare the release commit
 
@@ -87,6 +101,20 @@ For omnidist, verify the sequence completes:
 6. publish npm packages.
 
 For the GitHub release, verify generated release notes and the expected tag are present.
+
+## Recover an npm publication
+
+If a stable release already exists on GitHub and its packages are still missing
+from npm, dispatch the npm workflow from `main` using its existing tag:
+
+```bash
+gh workflow run omnidist-release.yml --ref main -f release_tag=vX.Y.Z
+```
+
+The workflow tests and builds the exact tagged commit. It uses the workflow
+revision's npm distribution configuration to stage and publish the artifacts.
+Use `-f publish=false` to run the same checks and verify staging without
+publishing. Keep the release tag in place.
 
 ## Post-release verification
 
