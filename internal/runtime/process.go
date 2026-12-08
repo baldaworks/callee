@@ -99,6 +99,7 @@ type remoteSession struct {
 }
 
 type acpSessionCleaner interface {
+	CheckSessionDeletion(ctx context.Context) error
 	CleanupSession(ctx context.Context, id acp.SessionId, deleteHistory bool) error
 }
 
@@ -139,6 +140,17 @@ func newNormaProcess(
 }
 
 func (p *normaProcess) NewSession(ctx context.Context, role resource.Resource, effectiveID string) (AgentSession, error) {
+	deleteHistory := role.Spec.Provider != nil && role.Spec.Provider.DeleteSession
+	if deleteHistory {
+		if p.cleaner == nil {
+			return nil, fmt.Errorf("agent %q: required ACP session deletion is unavailable", effectiveID)
+		}
+
+		if err := p.cleaner.CheckSessionDeletion(ctx); err != nil {
+			return nil, fmt.Errorf("agent %q: %w", effectiveID, err)
+		}
+	}
+
 	created, err := p.sessions.Create(ctx, &session.CreateRequest{
 		AppName: "callee",
 		UserID:  "callee",
@@ -147,8 +159,6 @@ func (p *normaProcess) NewSession(ctx context.Context, role resource.Resource, e
 	if err != nil {
 		return nil, fmt.Errorf("create agent %q session: %w", role.ID, err)
 	}
-
-	deleteHistory := role.Spec.Provider != nil && role.Spec.Provider.DeleteSession
 
 	return &normaAgentSession{
 		observeSession: func(id acp.SessionId) {
@@ -168,6 +178,10 @@ func (p *normaProcess) NewSession(ctx context.Context, role resource.Resource, e
 
 // CleanupSessions releases sessions owned by this workflow before transport shutdown.
 func (p *normaProcess) CleanupSessions(ctx context.Context) error {
+	if p.cleaner == nil {
+		return nil
+	}
+
 	p.remoteMu.Lock()
 	sessions := p.remoteSessions
 	p.remoteSessions = nil
@@ -176,14 +190,6 @@ func (p *normaProcess) CleanupSessions(ctx context.Context) error {
 	var errs []error
 
 	for _, session := range sessions {
-		if p.cleaner == nil {
-			if session.deleteHistory {
-				errs = append(errs, fmt.Errorf("agent %q: required ACP session deletion is unavailable", session.roleID))
-			}
-
-			continue
-		}
-
 		if err := p.cleaner.CleanupSession(ctx, session.id, session.deleteHistory); err != nil {
 			errs = append(errs, fmt.Errorf("agent %q: clean up ACP session: %w", session.roleID, err))
 		}

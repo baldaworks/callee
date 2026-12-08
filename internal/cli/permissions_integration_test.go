@@ -71,6 +71,12 @@ func TestWorkflowPermissionRequestCrossesACPWire(t *testing.T) {
 			})
 
 			session, err := process.NewSession(ctx, role, "wire_worker")
+			if test.noDeleteSupport {
+				checkWireDeletePreflight(t, err, stderr.String())
+
+				return
+			}
+
 			if err != nil {
 				t.Fatalf("NewSession() error: %v", err)
 			}
@@ -88,19 +94,27 @@ func TestWorkflowPermissionRequestCrossesACPWire(t *testing.T) {
 				t.Errorf("Turn() output = %q, want %q", output.Content, test.want)
 			}
 
-			checkWireCleanup(t, runtime.CloseProviderProcess(ctx, process), stderr.String(), test.deleteHistory, test.noDeleteSupport)
+			checkWireCleanup(t, runtime.CloseProviderProcess(ctx, process), stderr.String(), test.deleteHistory)
 		})
 	}
 }
 
-func checkWireCleanup(t *testing.T, err error, diagnostics string, deleteHistory, noDeleteSupport bool) {
+func checkWireDeletePreflight(t *testing.T, err error, diagnostics string) {
 	t.Helper()
 
-	if noDeleteSupport {
-		if err == nil || !strings.Contains(err.Error(), "required session/delete is unsupported") {
-			t.Fatalf("cleanup error = %v, want unsupported session/delete", err)
-		}
-	} else if err != nil {
+	if err == nil || !strings.Contains(err.Error(), "required session/delete is unsupported") {
+		t.Fatalf("NewSession() error = %v, want unsupported session/delete", err)
+	}
+
+	if strings.Contains(diagnostics, "new permission-wire-session") {
+		t.Error("unsupported deletion should fail before session/new")
+	}
+}
+
+func checkWireCleanup(t *testing.T, err error, diagnostics string, deleteHistory bool) {
+	t.Helper()
+
+	if err != nil {
 		t.Fatalf("cleanup error = %v", err)
 	}
 
@@ -108,8 +122,8 @@ func checkWireCleanup(t *testing.T, err error, diagnostics string, deleteHistory
 		t.Fatalf("close was not sent for the workflow session: %q", diagnostics)
 	}
 
-	if wantDelete := deleteHistory && !noDeleteSupport; strings.Contains(diagnostics, "delete permission-wire-session") != wantDelete {
-		t.Errorf("delete sent = %t, want %t", strings.Contains(diagnostics, "delete permission-wire-session"), wantDelete)
+	if strings.Contains(diagnostics, "delete permission-wire-session") != deleteHistory {
+		t.Errorf("delete sent = %t, want %t", strings.Contains(diagnostics, "delete permission-wire-session"), deleteHistory)
 	}
 }
 
@@ -199,6 +213,8 @@ func (*permissionWireAgent) ListSessions(context.Context, acp.ListSessionsReques
 }
 
 func (*permissionWireAgent) NewSession(_ context.Context, req acp.NewSessionRequest) (acp.NewSessionResponse, error) {
+	fmt.Fprintln(os.Stderr, "new permission-wire-session")
+
 	meta, _ := req.Meta["codex"].(map[string]any)
 	ephemeral, _ := meta["ephemeral"].(bool)
 
