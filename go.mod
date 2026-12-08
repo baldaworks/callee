@@ -9,7 +9,7 @@ require (
 	github.com/baldaworks/runtime/v2 v2.9.0
 	github.com/coder/acp-go-sdk v0.13.5
 	github.com/creack/pty v1.1.24
-	github.com/normahq/go-adk-acpagent/v2 v2.8.2
+	github.com/normahq/go-adk-acpagent/v2 v2.8.3-0.20261208080148-528a71d8bae1
 	github.com/rs/zerolog v1.35.1
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/spf13/cobra v1.10.2

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 
 	resource "github.com/baldaworks/callee/internal/agent"
 	acp "github.com/coder/acp-go-sdk"
@@ -25,6 +26,29 @@ type ProcessFactory interface {
 type ProviderProcess interface {
 	NewSession(ctx context.Context, role resource.Resource, effectiveID string) (AgentSession, error)
 	Close() error
+}
+
+// CloseProviderProcess cleans up workflow-owned sessions before closing the provider.
+func CloseProviderProcess(ctx context.Context, process ProviderProcess) error {
+	closed := make(chan error, 1)
+
+	go func() {
+		var cleanupErr error
+		if cleaner, ok := process.(interface {
+			CleanupSessions(ctx context.Context) error
+		}); ok {
+			cleanupErr = cleaner.CleanupSessions(ctx)
+		}
+
+		closed <- errors.Join(cleanupErr, process.Close())
+	}()
+
+	select {
+	case err := <-closed:
+		return err
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 // AgentSession executes turns for one concrete Role visit.
@@ -68,7 +92,21 @@ func (f NormaFactory) Start(ctx context.Context, provider Provider) (ProviderPro
 	return process, nil
 }
 
+type remoteSession struct {
+	id            acp.SessionId
+	roleID        string
+	deleteHistory bool
+}
+
+type acpSessionCleaner interface {
+	CheckSessionDeletion(ctx context.Context) error
+	CleanupSession(ctx context.Context, id acp.SessionId, deleteHistory bool) error
+}
+
 type normaProcess struct {
+	cleaner          acpSessionCleaner
+	remoteMu         sync.Mutex
+	remoteSessions   []remoteSession
 	runner           *runner.Runner
 	sessions         session.Service
 	closer           interface{ Close() error }
@@ -89,7 +127,10 @@ func newNormaProcess(
 		return nil, fmt.Errorf("create provider runner: %w", err)
 	}
 
+	cleaner, _ := agentInstance.(acpSessionCleaner)
+
 	return &normaProcess{
+		cleaner:          cleaner,
 		runner:           runtimeRunner,
 		sessions:         sessions,
 		closer:           closer,
@@ -99,6 +140,17 @@ func newNormaProcess(
 }
 
 func (p *normaProcess) NewSession(ctx context.Context, role resource.Resource, effectiveID string) (AgentSession, error) {
+	deleteHistory := role.Spec.Provider != nil && role.Spec.Provider.DeleteSession
+	if deleteHistory {
+		if p.cleaner == nil {
+			return nil, fmt.Errorf("agent %q: required ACP session deletion is unavailable", effectiveID)
+		}
+
+		if err := p.cleaner.CheckSessionDeletion(ctx); err != nil {
+			return nil, fmt.Errorf("agent %q: %w", effectiveID, err)
+		}
+	}
+
 	created, err := p.sessions.Create(ctx, &session.CreateRequest{
 		AppName: "callee",
 		UserID:  "callee",
@@ -109,6 +161,12 @@ func (p *normaProcess) NewSession(ctx context.Context, role resource.Resource, e
 	}
 
 	return &normaAgentSession{
+		observeSession: func(id acp.SessionId) {
+			p.remoteMu.Lock()
+			defer p.remoteMu.Unlock()
+
+			p.remoteSessions = append(p.remoteSessions, remoteSession{id: id, roleID: effectiveID, deleteHistory: deleteHistory})
+		},
 		runner:           p.runner,
 		sessionID:        created.Session.ID(),
 		role:             role,
@@ -116,6 +174,28 @@ func (p *normaProcess) NewSession(ctx context.Context, role resource.Resource, e
 		configuration:    configuredSessionConfiguration(role),
 		permissionBinder: p.permissionBinder,
 	}, nil
+}
+
+// CleanupSessions releases sessions owned by this workflow before transport shutdown.
+func (p *normaProcess) CleanupSessions(ctx context.Context) error {
+	if p.cleaner == nil {
+		return nil
+	}
+
+	p.remoteMu.Lock()
+	sessions := p.remoteSessions
+	p.remoteSessions = nil
+	p.remoteMu.Unlock()
+
+	var errs []error
+
+	for _, session := range sessions {
+		if err := p.cleaner.CleanupSession(ctx, session.id, session.deleteHistory); err != nil {
+			errs = append(errs, fmt.Errorf("agent %q: clean up ACP session: %w", session.roleID, err))
+		}
+	}
+
+	return errors.Join(errs...)
 }
 
 func (p *normaProcess) Close() error {
@@ -132,6 +212,7 @@ func (p *normaProcess) Close() error {
 }
 
 type normaAgentSession struct {
+	observeSession   func(acp.SessionId)
 	runner           *runner.Runner
 	sessionID        string
 	remoteSessionID  acp.SessionId
@@ -157,6 +238,8 @@ func (s *normaAgentSession) Configuration() SessionConfiguration {
 
 func (s *normaAgentSession) Turn(ctx context.Context, prompt string) (TurnResult, error) {
 	var result TurnResult
+
+	ctx = s.observe(ctx)
 
 	ctx = context.WithValue(ctx, permissionSessionContextKey{}, s.remoteSessionID)
 	for event, err := range s.runner.Run(ctx, "callee", s.sessionID, genai.NewContentFromText(prompt, genai.RoleUser), agent.RunConfig{}) {
@@ -196,6 +279,8 @@ func (s *normaAgentSession) Turn(ctx context.Context, prompt string) (TurnResult
 func (s *normaAgentSession) Prepare(ctx context.Context) error {
 	const prepareInput = "callee prepare disposable ACP session"
 
+	ctx = s.observe(ctx)
+
 	// The Norma ACP adapter yields its session binding immediately after
 	// session/new and before session/prompt. Returning from the iterator at that
 	// event prepares and verifies remote session configuration without inference.
@@ -229,6 +314,14 @@ func (s *normaAgentSession) Prepare(ctx context.Context) error {
 	}
 
 	return fmt.Errorf("provider produced no ACP session binding")
+}
+
+func (s *normaAgentSession) observe(ctx context.Context) context.Context {
+	if s.observeSession == nil {
+		return ctx
+	}
+
+	return acpagent.WithNewSessionObserver(ctx, s.observeSession)
 }
 
 func configuredSessionConfiguration(role resource.Resource) SessionConfiguration {
@@ -323,11 +416,18 @@ func agentSessionState(role resource.Resource) map[string]any {
 		configValues = append(configValues, acpagent.SelectSessionConfigValue("reasoning_effort", reasoning))
 	}
 
-	if len(configValues) == 0 {
+	state := make(map[string]any)
+	if len(configValues) > 0 {
+		state["config_values"] = configValues
+	}
+
+	if provider.Type == "codex" {
+		state["meta"] = map[string]any{"codex": map[string]any{"ephemeral": !provider.DeleteSession}}
+	}
+
+	if len(state) == 0 {
 		return nil
 	}
 
-	return map[string]any{
-		acpagent.SessionStateKey: map[string]any{"config_values": configValues},
-	}
+	return map[string]any{acpagent.SessionStateKey: state}
 }

@@ -131,6 +131,14 @@ The body must contain exactly one unconditional, bare `{{ .Prompt }}` or `{{ .In
 
 See [ACP provider configuration](../guides/acp-providers.md) for the `provider` object.
 
+Callee closes active ACP sessions created by `Role` and `DynamicRole` after the
+workflow ends if the provider supports `session/close`. Codex roles use
+ephemeral sessions by default. Set `spec.provider.deleteSession: true` to create
+a regular session and require `session/delete` during cleanup. Callee checks
+for deletion support before creating the session and reports deletion failures
+at workflow exit.
+The provider determines how much stored history its delete operation removes.
+
 `spec.permissions.mode` accepts exactly `ask`, `allow`, or `deny` and defaults to `ask` when `permissions` is omitted. It is a Role-family runtime policy and is independent of backend-specific `spec.provider.mode` and the interactive protocol. The root-persistent `--permissions` flag can override the effective value for one invocation. See [ACP permission requests](../guides/acp-permissions.md) for option selection and failure semantics.
 
 `callee agent view <agent-id> --json` reports `specDrivenInteractive` and the

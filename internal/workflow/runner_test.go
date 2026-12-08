@@ -950,6 +950,26 @@ func TestRunnerCleanupFailureSuppressesArtifact(t *testing.T) {
 	}
 }
 
+func TestRunnerCleansSessionsAfterTurnFailure(t *testing.T) {
+	t.Parallel()
+
+	root := resolvedRoot(t, roleResource(t, "roles/worker", false, nil, "{{ .Input }}"))
+	wantErr := errors.New("turn failed")
+	process := &scriptedProcess{
+		visits:  map[string][][]string{"roles/worker": {{"result"}}},
+		turnErr: wantErr,
+	}
+
+	_, err := (Runner{Root: root, Factory: &scriptedFactory{process: process}}).Run(t.Context(), "task")
+	if !errors.Is(err, wantErr) {
+		t.Fatalf("Runner.Run() error = %v, want %v", err, wantErr)
+	}
+
+	if process.sessionCleanups != 1 || !process.cleanedBeforeClose {
+		t.Errorf("session cleanups = %d, before close = %t", process.sessionCleanups, process.cleanedBeforeClose)
+	}
+}
+
 func TestRunnerKeepsProviderContextLiveUntilClose(t *testing.T) {
 	t.Parallel()
 
@@ -966,6 +986,10 @@ func TestRunnerKeepsProviderContextLiveUntilClose(t *testing.T) {
 
 	if got != "result" {
 		t.Errorf("Runner.Run() = %q, want result", got)
+	}
+
+	if process.sessionCleanups != 1 || !process.cleanedBeforeClose {
+		t.Errorf("session cleanups = %d, before close = %t", process.sessionCleanups, process.cleanedBeforeClose)
 	}
 
 	if process.processContextErrAtClose != nil {
@@ -1047,6 +1071,8 @@ type scriptedProcess struct {
 	turnErr                   error
 	closeErr                  error
 	closes                    int
+	sessionCleanups           int
+	cleanedBeforeClose        bool
 }
 
 func (p *scriptedProcess) NewSession(_ context.Context, role agent.Resource, effectiveID string) (runtime.AgentSession, error) {
@@ -1083,7 +1109,15 @@ func (p *scriptedProcess) NewSession(_ context.Context, role agent.Resource, eff
 	}, nil
 }
 
+func (p *scriptedProcess) CleanupSessions(ctx context.Context) error {
+	p.sessionCleanups++
+
+	return ctx.Err()
+}
+
 func (p *scriptedProcess) Close() error {
+	p.cleanedBeforeClose = p.sessionCleanups > 0
+
 	p.closes++
 	if p.processContext != nil {
 		p.processContextErrAtClose = p.processContext.Err()

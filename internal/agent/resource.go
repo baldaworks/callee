@@ -75,13 +75,14 @@ type Permissions struct {
 
 // Provider configures the ACP provider used by a Role.
 type Provider struct {
-	Type      string   `json:"type"                yaml:"type"`
-	Cmd       string   `json:"cmd,omitempty"       yaml:"cmd,omitempty"`
-	Model     string   `json:"model,omitempty"     yaml:"model,omitempty"`
-	Reasoning string   `json:"reasoning,omitempty" yaml:"reasoning,omitempty"`
-	Mode      string   `json:"mode,omitempty"      yaml:"mode,omitempty"`
-	ExtraArgs []string `json:"extraArgs,omitempty" yaml:"extraArgs,omitempty"`
-	Timeout   string   `json:"timeout,omitempty"   yaml:"timeout,omitempty"`
+	Type          string   `json:"type"                    yaml:"type"`
+	Cmd           string   `json:"cmd,omitempty"           yaml:"cmd,omitempty"`
+	Model         string   `json:"model,omitempty"         yaml:"model,omitempty"`
+	Reasoning     string   `json:"reasoning,omitempty"     yaml:"reasoning,omitempty"`
+	Mode          string   `json:"mode,omitempty"          yaml:"mode,omitempty"`
+	ExtraArgs     []string `json:"extraArgs,omitempty"     yaml:"extraArgs,omitempty"`
+	Timeout       string   `json:"timeout,omitempty"       yaml:"timeout,omitempty"`
+	DeleteSession bool     `json:"deleteSession,omitempty" yaml:"deleteSession,omitempty"`
 }
 
 // EvaluationQuestion defines one typed judgment in a batched evaluation.
