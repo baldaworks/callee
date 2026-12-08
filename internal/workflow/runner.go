@@ -899,7 +899,7 @@ func (r *runState) close(ctx context.Context) error {
 	for index := len(startedProcesses) - 1; index >= 0; index-- {
 		started := startedProcesses[index]
 
-		closeErr := closeProcess(ctx, started.process)
+		closeErr := runtime.CloseProviderProcess(ctx, started.process)
 		started.cancel()
 
 		if closeErr != nil {
@@ -942,21 +942,6 @@ func (r *runState) waitForProcessStarts(ctx context.Context) error {
 				return ctx.Err()
 			}
 		}
-	}
-}
-
-func closeProcess(ctx context.Context, process runtime.ProviderProcess) error {
-	closed := make(chan error, 1)
-
-	go func() {
-		closed <- process.Close()
-	}()
-
-	select {
-	case err := <-closed:
-		return err
-	case <-ctx.Done():
-		return ctx.Err()
 	}
 }
 

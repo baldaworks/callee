@@ -32,7 +32,8 @@
         "reasoning": { "type": "string" },
         "mode": { "type": "string" },
         "extraArgs": { "type": "array", "items": { "type": "string" } },
-        "timeout": { "type": "string" }
+        "timeout": { "type": "string" },
+        "deleteSession": { "type": "boolean" }
       },
       "additionalProperties": false
     },
@@ -46,7 +47,8 @@
         "reasoning": { "type": "string" },
         "mode": { "type": "string" },
         "extraArgs": { "type": "array", "items": { "type": "string" } },
-        "timeout": { "type": "string" }
+        "timeout": { "type": "string" },
+        "deleteSession": { "type": "boolean" }
       },
       "additionalProperties": false
     },

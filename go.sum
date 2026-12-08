@@ -398,6 +398,8 @@ github.com/nishanths/predeclared v0.4.0 h1:NZn9MaHqi7Pda8q/8yWS+XXiZ/kCqpLfVhgW0
 github.com/nishanths/predeclared v0.4.0/go.mod h1:tRjoYcAbmxIXGXjPiGfniPRN/4W8Sd0IbO3Glnl9uqs=
 github.com/normahq/go-adk-acpagent/v2 v2.8.2 h1:9aP2EhGOW50ozhaJKwyL33/tqXTDuwsVSlmM9rcJKcU=
 github.com/normahq/go-adk-acpagent/v2 v2.8.2/go.mod h1:cxTV/tvGM8M8Ip1wuEF2tnjvmoJXX+fE1x3tDelggqM=
+github.com/normahq/go-adk-acpagent/v2 v2.8.3-0.20261208075453-d99748cb191f h1:bXNxLXIGJF6Q9eid4Xf3OUGbX0WzEvQpLGAk2ozzVMY=
+github.com/normahq/go-adk-acpagent/v2 v2.8.3-0.20261208075453-d99748cb191f/go.mod h1:cxTV/tvGM8M8Ip1wuEF2tnjvmoJXX+fE1x3tDelggqM=
 github.com/nunnatsa/ginkgolinter v0.24.0 h1:Mp0EagluLFP98JatP6nqp/gGEoljNG97uf9AcxcBVy8=
 github.com/nunnatsa/ginkgolinter v0.24.0/go.mod h1:2ZMRuzX6+3XXyY6UZOwb6n+MCocVGbkIsDBC4vuWz5c=
 github.com/onsi/ginkgo/v2 v2.33.1 h1:62XfWJbEIjPSCSDYrsCPP/SHcmH7O0M8ne8zfqQ2iz4=

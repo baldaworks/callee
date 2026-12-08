@@ -224,7 +224,7 @@ func checkAgentGroup(ctx context.Context, factory runtime.ProcessFactory, roles 
 	}
 
 	cleanupCtx, cancel := context.WithTimeout(context.Background(), doctorCleanupTimeout)
-	closeErr := closeAgentProcess(cleanupCtx, process)
+	closeErr := runtime.CloseProviderProcess(cleanupCtx, process)
 
 	cancel()
 
@@ -241,26 +241,16 @@ func addGroupFailure(failures map[string]error, roles []resource.Resource, err e
 	}
 }
 
-func closeAgentProcess(ctx context.Context, process runtime.ProviderProcess) error {
-	closed := make(chan error, 1)
-
-	go func() {
-		closed <- process.Close()
-	}()
-
-	select {
-	case err := <-closed:
-		return err
-	case <-ctx.Done():
-		return ctx.Err()
-	}
-}
-
 func sessionConfigKey(role resource.Resource) string {
 	provider := role.Spec.Provider
 	if provider == nil {
 		return role.ID
 	}
 
-	return strings.Join([]string{provider.Model, provider.Mode, provider.Reasoning}, "\x00")
+	key := strings.Join([]string{provider.Model, provider.Mode, provider.Reasoning}, "\x00")
+	if provider.DeleteSession {
+		key += "\x00delete"
+	}
+
+	return key
 }

@@ -360,6 +360,10 @@ func TestRunnerPreservesCancellationAcrossADK(t *testing.T) {
 		t.Errorf("provider closes = %d, want 1", process.closes)
 	}
 
+	if process.sessionCleanups != 1 || !process.cleanedBeforeClose {
+		t.Errorf("session cleanups = %d, before close = %t", process.sessionCleanups, process.cleanedBeforeClose)
+	}
+
 	events := decodeLifecycleEvents(t, &logs)
 	if len(events) == 0 {
 		t.Fatal("lifecycle events are empty")
