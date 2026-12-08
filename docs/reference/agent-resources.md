@@ -139,6 +139,11 @@ for deletion support before creating the session and reports deletion failures
 at workflow exit.
 The provider determines how much stored history its delete operation removes.
 
+For Codex, set `spec.provider.cmd: codex-acp` and install `codex-acp` v1.13.0 or
+later on `PATH` to use `deleteSession: true`. The bundled bridge supports
+ephemeral sessions. The external bridge advertises deletion with Codex App
+Server 0.173.0 or later when the server is started at initialization.
+
 `spec.permissions.mode` accepts exactly `ask`, `allow`, or `deny` and defaults to `ask` when `permissions` is omitted. It is a Role-family runtime policy and is independent of backend-specific `spec.provider.mode` and the interactive protocol. The root-persistent `--permissions` flag can override the effective value for one invocation. See [ACP permission requests](../guides/acp-permissions.md) for option selection and failure semantics.
 
 `callee agent view <agent-id> --json` reports `specDrivenInteractive` and the
