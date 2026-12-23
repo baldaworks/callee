@@ -12,7 +12,7 @@ import (
 	"github.com/baldaworks/runtime/v2/agentfactory"
 	"github.com/baldaworks/runtime/v2/mcpregistry"
 	acp "github.com/coder/acp-go-sdk"
-	acpagent "github.com/normahq/go-adk-acpagent/v2"
+	acpagent "github.com/metalagman/go-adk-acpagent/v2"
 	"github.com/rs/zerolog/log"
 	"google.golang.org/adk/v2/agent"
 )

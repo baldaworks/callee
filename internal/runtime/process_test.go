@@ -8,7 +8,7 @@ import (
 
 	resource "github.com/baldaworks/callee/internal/agent"
 	acp "github.com/coder/acp-go-sdk"
-	acpagent "github.com/normahq/go-adk-acpagent/v2"
+	acpagent "github.com/metalagman/go-adk-acpagent/v2"
 	adkagent "google.golang.org/adk/v2/agent"
 	"google.golang.org/adk/v2/session"
 	"google.golang.org/genai"

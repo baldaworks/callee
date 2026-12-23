@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	resource "github.com/baldaworks/callee/internal/agent"
-	acpagent "github.com/normahq/go-adk-acpagent/v2"
+	acpagent "github.com/metalagman/go-adk-acpagent/v2"
 )
 
 func TestNormalizeAgent(t *testing.T) {

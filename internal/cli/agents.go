@@ -21,7 +21,7 @@ import (
 	"github.com/baldaworks/callee/internal/runtime"
 	"github.com/baldaworks/callee/internal/workflow"
 	acp "github.com/coder/acp-go-sdk"
-	acpagent "github.com/normahq/go-adk-acpagent/v2"
+	acpagent "github.com/metalagman/go-adk-acpagent/v2"
 	"github.com/rs/zerolog/log"
 	"github.com/spf13/cobra"
 )
