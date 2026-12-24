@@ -102,6 +102,13 @@ Or ask your coding agent to run it. In Codex:
 $callee Run workflows/investigate to explain this project's architecture and main entry points.
 ```
 
+Inspect the current catalog first and print a repository-aware path for one-shot
+and interactive use:
+
+```bash
+npx --yes @baldaworks/callee@latest quickstart
+```
+
 Provider executables and credentials are separate runtime prerequisites for
 Roles and DynamicRoles. Scripts and Human nodes need no model provider; TypeSafeJev and
 OpenRouterDecision use their respective HTTP APIs. See the

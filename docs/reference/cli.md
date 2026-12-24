@@ -32,6 +32,7 @@ callee
 │   ├── search
 │   ├── show
 │   └── role create
+├── quickstart
 └── setup
 ```
 
@@ -91,7 +92,21 @@ Graph modes are static-only and never start providers. Their edges show the
 authored `canEscalate` value; `agent view` shows the effective capability for a
 specific resolved occurrence.
 
-## Setup and generation
+## Setup, quickstart, and generation
+
+`quickstart` inspects the current catalog without starting a provider or writing
+files. When `workflows/investigate` exists it prints catalog inspection and a
+one-shot run example; otherwise it prints safe inspection commands and setup
+guidance. It also prints a real PromptKit `interactive-design` flow for a
+multi-turn Role, infers `--provider` from the first discovered static Role (or
+uses `codex` when none has a provider), and propagates a global `--agent-root`
+to every rendered command. Run the printed examples from a controlling TTY when
+interactive turns or permission prompts are required.
+
+```bash
+callee quickstart
+callee --agent-root agents quickstart
+```
 
 `setup <codex|claude|grok|copilot|opencode|cursor>` installs one coding-agent integration
 and starter catalog. See [Installation](../getting-started/installation.md) and

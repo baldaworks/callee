@@ -124,6 +124,7 @@ func NewRootCommand() *cobra.Command {
 	root.AddCommand(bridgeCommand())
 	root.AddCommand(doctorCommand())
 	root.AddCommand(promptKitCommand())
+	root.AddCommand(quickstartCommand())
 	root.AddCommand(setupCommand())
 
 	return root
