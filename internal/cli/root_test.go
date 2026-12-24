@@ -50,11 +50,12 @@ func TestRootCommandExposesOnlyWorkflowSurface(t *testing.T) {
 
 	root := NewRootCommand()
 	wantRoot := map[string]bool{
-		"agent":     true,
-		"bridge":    true,
-		"doctor":    true,
-		"promptkit": true,
-		"setup":     true,
+		"agent":      true,
+		"bridge":     true,
+		"doctor":     true,
+		"promptkit":  true,
+		"quickstart": true,
+		"setup":      true,
 	}
 
 	for _, command := range root.Commands() {
